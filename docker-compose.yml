@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: leogloriainfnet/postgres-tp2-spring:2.0-win
+    container_name: guilda-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_PASSWORD: postgres
+
+  redis:
+    image: redis:7-alpine
+    container_name: guilda-redis
+    ports:
+      - "6379:6379"
+
+  elasticsearch:
+    image: elasticsearch:8.13.0
+    container_name: guilda-es
+    ports:
+      - "9200:9200"
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+
+  app:
+    build: .
+    container_name: guilda-app
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/postgres
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_ELASTICSEARCH_URIS: http://elasticsearch:9200
+    depends_on:
+      - postgres
+      - redis
+      - elasticsearch
+
+# Instrucoes de execucao:
+# 1. docker-compose up -d postgres redis elasticsearch
+# 2. Alterar senha: docker exec -it guilda-postgres psql -U postgres -c "ALTER USER postgres WITH PASSWORD 'postgres';"
+# 3. Popular Elasticsearch com populate-es.ps1
+# 4. docker-compose up -d app
+# OU rodar localmente: ./mvnw spring-boot:run
